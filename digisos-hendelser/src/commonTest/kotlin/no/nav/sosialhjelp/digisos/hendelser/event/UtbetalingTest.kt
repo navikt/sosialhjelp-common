@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import no.nav.sosialhjelp.filformat.digisos.soker.Utbetaling as FilformatUtbetaling
 
 class UtbetalingTest {
@@ -30,6 +31,48 @@ class UtbetalingTest {
         assertEquals(1, acc.utbetalinger.size)
         assertEquals(UtbetalingsStatus.UTBETALT, acc.utbetalinger[0].utbetaling.status)
         assertEquals(2, acc.hendelser.filterIsInstance<UtbetalingEndret>().size)
+    }
+
+    @Test
+    fun `same status updates utbetaling without emitting another event`() {
+        val acc = testAccumulator()
+        acc.apply(utbetaling(UTBETALING_REF_1, FilformatUtbetaling.Status.UTBETALT, belop = 1000.0))
+        acc.apply(
+            utbetaling(UTBETALING_REF_1, FilformatUtbetaling.Status.UTBETALT, belop = 2500.0, tidspunkt = tidspunkt_2)
+                .copy(beskrivelse = "Oppdatert beskrivelse"),
+        )
+
+        assertEquals(1, acc.utbetalinger.size)
+        assertEquals("2500.0", acc.utbetalinger[0].utbetaling.belopString)
+        assertEquals("Oppdatert beskrivelse", acc.utbetalinger[0].utbetaling.beskrivelse)
+        assertEquals(1, acc.hendelser.filterIsInstance<UtbetalingEndret>().size)
+    }
+
+    @Test
+    fun `named timezone timestamp is converted to the correct instant`() {
+        val acc = testAccumulator()
+        acc.apply(
+            utbetaling(
+                UTBETALING_REF_1,
+                FilformatUtbetaling.Status.UTBETALT,
+                tidspunkt = "2026-01-01T12:00:00+01:00[Europe/Oslo]",
+            ),
+        )
+
+        val expected = Instant.parse("2026-01-01T11:00:00Z")
+        assertEquals(
+            expected,
+            acc.utbetalinger
+                .single()
+                .utbetaling.sistEndret,
+        )
+        assertEquals(
+            expected,
+            acc.hendelser
+                .filterIsInstance<UtbetalingEndret>()
+                .single()
+                .tidspunkt,
+        )
     }
 
     @Test

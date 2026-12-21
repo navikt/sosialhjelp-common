@@ -7,17 +7,17 @@ import no.nav.sosialhjelp.filformat.digisos.soker.SaksStatus as FilformatSaksSta
 
 internal fun FoldAccumulator.apply(hendelse: FilformatSaksStatus) {
     val referanse = hendelse.referanse
+    val existing = getSak(referanse)
+    val prevStatus = existing?.saksStatus
     val nySaksStatus =
         when (hendelse.status) {
             FilformatSaksStatus.Status.UNDER_BEHANDLING -> SaksStatus.UNDER_BEHANDLING
             FilformatSaksStatus.Status.IKKE_INNSYN -> SaksStatus.IKKE_INNSYN
             FilformatSaksStatus.Status.BEHANDLES_IKKE -> SaksStatus.BEHANDLES_IKKE
             FilformatSaksStatus.Status.FEILREGISTRERT -> SaksStatus.FEILREGISTRERT
-            null -> SaksStatus.UNDER_BEHANDLING
+            null -> prevStatus ?: SaksStatus.UNDER_BEHANDLING
         }
     val tittel = hendelse.tittel
-    val existing = getSak(referanse)
-    val prevStatus = existing?.saksStatus
     val erNySak = existing == null
 
     upsertSak(referanse, nySaksStatus, tittel)

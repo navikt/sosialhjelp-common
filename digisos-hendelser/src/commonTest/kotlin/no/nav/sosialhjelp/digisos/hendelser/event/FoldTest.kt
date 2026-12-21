@@ -3,6 +3,8 @@ package no.nav.sosialhjelp.digisos.hendelser.event
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
 import no.nav.sosialhjelp.digisos.hendelser.domain.SoknadsStatus
+import no.nav.sosialhjelp.digisos.hendelser.domain.toInstant
+import no.nav.sosialhjelp.digisos.hendelser.domain.toLocalDate
 import no.nav.sosialhjelp.digisos.hendelser.fold.FoldResult
 import no.nav.sosialhjelp.digisos.hendelser.fold.SoknadMetadata
 import no.nav.sosialhjelp.digisos.hendelser.fold.fold
@@ -10,6 +12,7 @@ import no.nav.sosialhjelp.digisos.hendelser.fold.foldJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.time.Instant
 import no.nav.sosialhjelp.filformat.digisos.soker.SoknadsStatus as FilformatSoknadsStatus
@@ -96,6 +99,95 @@ class FoldTest {
             // Only SoknadSendt from metadata seeding
             assertEquals(1, result.hendelser.size)
         }
+
+    @Test
+    fun `mottaker from metadata is preserved without timestampSendt`() =
+        runTest {
+            val metadata = metadataUtenTimestampSendt()
+
+            val result = fold(null, metadata) { emptyList() }
+
+            assertEquals(NAVKONTOR, result.soknad.mottaker?.enhetsnummer)
+            assertEquals("Oslo", result.soknad.mottaker?.navn)
+            assertFalse(result.hendelser.any { it is no.nav.sosialhjelp.digisos.hendelser.domain.hendelse.SoknadSendt })
+        }
+
+    @Test
+    fun `TildeltNavKontor overrides metadata mottaker without timestampSendt`() =
+        runTest {
+            val metadata = metadataUtenTimestampSendt()
+            val digisosSoker = digisosSoker(tildeltNavKontor(navKontor = "5678", tidspunkt = tidspunkt_1))
+
+            val result = fold(digisosSoker, metadata) { emptyList() }
+
+            assertEquals("5678", result.soknad.mottaker?.enhetsnummer)
+        }
+
+    @Test
+    fun `bracketed zone IDs parse to the correct instant and local date`() {
+        val winterTimestamp = "2026-01-01T12:00:00+01:00[Europe/Oslo]"
+        val summerTimestamp = "2026-07-01T12:00:00+02:00[Europe/Oslo]"
+
+        assertEquals(Instant.parse("2026-01-01T11:00:00Z"), winterTimestamp.toInstant())
+        assertEquals(Instant.parse("2026-07-01T10:00:00Z"), summerTimestamp.toInstant())
+        assertEquals(kotlinx.datetime.LocalDate.parse("2026-01-01"), winterTimestamp.toLocalDate())
+        assertEquals(kotlinx.datetime.LocalDate.parse("2026-07-01"), summerTimestamp.toLocalDate())
+    }
+
+    @Test
+    fun `bracketed zone IDs are parsed for folded status events`() =
+        runTest {
+            val winterTimestamp = "2026-01-01T12:00:00+01:00[Europe/Oslo]"
+            val summerTimestamp = "2026-07-01T12:00:00+02:00[Europe/Oslo]"
+            val digisosSoker =
+                digisosSoker(
+                    soknadsStatus(FilformatSoknadsStatus.Status.MOTTATT, winterTimestamp),
+                    soknadsStatus(FilformatSoknadsStatus.Status.UNDER_BEHANDLING, summerTimestamp),
+                )
+
+            val result = fold(digisosSoker, baseMetadata) { emptyList() }
+            val statusHendelser =
+                result.hendelser
+                    .filterIsInstance<no.nav.sosialhjelp.digisos.hendelser.domain.hendelse.SoknadsStatusEndret>()
+
+            assertEquals(Instant.parse("2026-01-01T11:00:00Z"), statusHendelser[0].tidspunkt)
+            assertEquals(Instant.parse("2026-07-01T10:00:00Z"), statusHendelser[1].tidspunkt)
+        }
+
+    @Test
+    fun `bracketed zone IDs are parsed for folded assignment and decision events`() =
+        runTest {
+            val winterTimestamp = "2026-01-01T12:00:00+01:00[Europe/Oslo]"
+            val summerTimestamp = "2026-07-01T12:00:00+02:00[Europe/Oslo]"
+            val digisosSoker =
+                digisosSoker(
+                    tildeltNavKontor(navKontor = "5678", tidspunkt = winterTimestamp),
+                    vedtakFattet(tidspunkt = summerTimestamp),
+                )
+
+            val result = fold(digisosSoker, baseMetadata) { emptyList() }
+            val tidspunkter = result.hendelser.map { it.tidspunkt }
+
+            assertEquals(Instant.parse("2026-01-01T11:00:00Z"), tidspunkter.first { it == Instant.parse("2026-01-01T11:00:00Z") })
+            assertEquals(Instant.parse("2026-07-01T10:00:00Z"), tidspunkter.first { it == Instant.parse("2026-07-01T10:00:00Z") })
+            assertFalse(tidspunkter.contains(Instant.DISTANT_PAST))
+        }
+
+    private fun metadataUtenTimestampSendt() =
+        SoknadMetadata(
+            fiksDigisosId = "test-id",
+            kommunenummer = "1234",
+            erPapirsoknad = false,
+            sistEndret = Instant.parse("2024-01-01T00:00:00Z"),
+            timestampSendt = null,
+            navEksternRefId = "ref-1",
+            originalSoknadDokumentlagerId = DOKUMENTLAGERID_1,
+            vedleggMetadataDokumentlagerId = null,
+            fagsystemNavn = null,
+            fagsystemVersjon = null,
+            mottakerEnhetsnummer = NAVKONTOR,
+            mottakerEnhetsnavn = "Oslo",
+        )
 
     @Test
     fun `unknown hendelse type fails parsing`() =

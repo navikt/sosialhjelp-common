@@ -143,6 +143,10 @@ fun fold(
         )
 
     val timestampSendt = metadata.timestampSendt
+    metadata.mottakerEnhetsnummer?.let { enhetsnummer ->
+        acc.mottaker = NavEnhet(enhetsnummer, metadata.mottakerEnhetsnavn)
+    }
+
     if (timestampSendt != null && timestampSendt.toEpochMilliseconds() != 0L) {
         acc.tidspunktSendt = timestampSendt
         acc.navEksternRefId = metadata.navEksternRefId
@@ -152,13 +156,12 @@ fun fold(
             acc.originalSoknad = DokumentRef.Dokumentlager(it)
         }
 
-        if (metadata.mottakerEnhetsnummer != null) {
-            val enhet = NavEnhet(metadata.mottakerEnhetsnummer, metadata.mottakerEnhetsnavn)
-            acc.mottaker = enhet
+        val mottaker = acc.mottaker
+        if (mottaker != null) {
             acc.hendelser.add(
                 SoknadSendt(
                     tidspunkt = timestampSendt,
-                    mottaker = enhet,
+                    mottaker = mottaker,
                     soknadDokumentRef = acc.originalSoknad,
                 ),
             )

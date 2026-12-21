@@ -48,13 +48,15 @@ internal fun FoldAccumulator.apply(hendelse: FilformatUtbetaling) {
 
     upsertUtbetaling(FlatUtbetaling(utbetaling = utbetaling, saksReferanse = hendelse.saksreferanse))
 
-    hendelser.add(
-        UtbetalingEndret(
-            tidspunkt = tidspunkt,
-            utbetalingsReferanse = hendelse.utbetalingsreferanse,
-            status = status,
-        ),
-    )
+    if (prevUtbetaling == null || prevUtbetaling.status != status) {
+        hendelser.add(
+            UtbetalingEndret(
+                tidspunkt = tidspunkt,
+                utbetalingsReferanse = hendelse.utbetalingsreferanse,
+                status = status,
+            ),
+        )
+    }
 }
 
 /** annenMottaker == null counts as true — fail-safe default. */

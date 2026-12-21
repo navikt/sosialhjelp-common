@@ -5,6 +5,7 @@ import no.nav.sosialhjelp.digisos.hendelser.domain.hendelse.SaksStatusEndret
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import no.nav.sosialhjelp.filformat.digisos.soker.SaksStatus as FilformatSaksStatus
 
 class SaksStatusTest {
@@ -31,6 +32,50 @@ class SaksStatusTest {
         // second apply updates the sak but shouldEmit = false since no meaningful transition
         assertEquals(1, acc.saker.size)
         assertEquals(1, acc.hendelser.size)
+    }
+
+    @Test
+    fun `null status preserves existing status without emitting an event`() {
+        listOf(
+            FilformatSaksStatus.Status.IKKE_INNSYN to SaksStatus.IKKE_INNSYN,
+            FilformatSaksStatus.Status.BEHANDLES_IKKE to SaksStatus.BEHANDLES_IKKE,
+        ).forEach { (filformatStatus, expectedStatus) ->
+            val acc = testAccumulator()
+            acc.apply(saksStatus(REFERANSE_1, status = filformatStatus))
+            acc.apply(saksStatus(REFERANSE_1, status = null, tidspunkt = tidspunkt_2))
+
+            assertEquals(expectedStatus, acc.saker.single().saksStatus)
+            assertEquals(1, acc.hendelser.filterIsInstance<SaksStatusEndret>().size)
+        }
+    }
+
+    @Test
+    fun `new sak with null status defaults to UNDER_BEHANDLING`() {
+        val acc = testAccumulator()
+        acc.apply(saksStatus(REFERANSE_1, status = null))
+
+        assertEquals(SaksStatus.UNDER_BEHANDLING, acc.saker.single().saksStatus)
+        assertEquals(
+            SaksStatus.UNDER_BEHANDLING,
+            acc.hendelser
+                .filterIsInstance<SaksStatusEndret>()
+                .single()
+                .status,
+        )
+    }
+
+    @Test
+    fun `named timezone timestamp is converted to the correct instant`() {
+        val acc = testAccumulator()
+        acc.apply(saksStatus(REFERANSE_1, tidspunkt = "2026-01-01T12:00:00+01:00[Europe/Oslo]"))
+
+        assertEquals(
+            Instant.parse("2026-01-01T11:00:00Z"),
+            acc.hendelser
+                .filterIsInstance<SaksStatusEndret>()
+                .single()
+                .tidspunkt,
+        )
     }
 
     @Test

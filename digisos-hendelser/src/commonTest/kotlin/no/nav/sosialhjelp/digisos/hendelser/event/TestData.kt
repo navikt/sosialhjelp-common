@@ -78,7 +78,7 @@ fun tildeltNavKontor(
 
 fun saksStatus(
     referanse: String = REFERANSE_1,
-    status: SaksStatus.Status = SaksStatus.Status.UNDER_BEHANDLING,
+    status: SaksStatus.Status? = SaksStatus.Status.UNDER_BEHANDLING,
     tittel: String? = TITTEL_1,
     tidspunkt: String = tidspunkt_1,
 ): SaksStatus =

@@ -11,7 +11,7 @@ internal expect val OSLO: TimeZone
  * Parse an ISO-8601 timestamp string (e.g. "2024-03-15T13:37:00.134Z") to [Instant].
  * Returns [Instant.DISTANT_PAST] on parse failure to ensure safe sort ordering.
  */
-fun String.toInstant(): Instant = runCatching { Instant.parse(this) }.getOrElse { Instant.DISTANT_PAST }
+fun String.toInstant(): Instant = runCatching { Instant.parse(stripBracketedZoneId()) }.getOrElse { Instant.DISTANT_PAST }
 
 /**
  * Parse a date string to [LocalDate] in Europe/Oslo timezone.
@@ -19,10 +19,15 @@ fun String.toInstant(): Instant = runCatching { Instant.parse(this) }.getOrElse 
  */
 fun String.toLocalDate(): LocalDate =
     if (this.length > 10) {
-        Instant.parse(this).toLocalDateTime(OSLO).date
+        Instant.parse(stripBracketedZoneId()).toLocalDateTime(OSLO).date
     } else {
         LocalDate.parse(this)
     }
+
+private fun String.stripBracketedZoneId(): String {
+    val bracketIndex = indexOf('[')
+    return if (bracketIndex >= 0 && endsWith(']')) substring(0, bracketIndex) else this
+}
 
 /** Convert a Unix epoch-millisecond timestamp to [Instant]. */
 fun unixToInstant(epochMillis: Long): Instant = Instant.fromEpochMilliseconds(epochMillis)
