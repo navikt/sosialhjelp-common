@@ -4,12 +4,33 @@ import no.nav.sosialhjelp.digisos.hendelser.domain.DokumentasjonEtterspurt
 import no.nav.sosialhjelp.digisos.hendelser.domain.Oppgavestatus
 import no.nav.sosialhjelp.digisos.hendelser.domain.SoknadsStatus
 import no.nav.sosialhjelp.digisos.hendelser.domain.hendelse.OppgaverTrukket
+import no.nav.sosialhjelp.filformat.digisos.soker.hendelse.Dokumenter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import no.nav.sosialhjelp.digisos.hendelser.domain.hendelse.DokumentasjonEtterspurt as DokumentasjonEtterspurtHendelse
 
 class DokumentasjonEtterspurtTest {
+    @Test
+    fun `document references are preserved for each requirement`() {
+        val acc = testAccumulator()
+        acc.apply(
+            no.nav.sosialhjelp.filformat.digisos.soker.DokumentasjonEtterspurt(
+                hendelsestidspunkt = tidspunkt_1,
+                dokumenter =
+                    listOf(
+                        Dokumenter(dokumenttype = "first", innsendelsesfrist = innsendelsesfrist, dokumentreferanse = "doc-1"),
+                        Dokumenter(dokumenttype = "second", innsendelsesfrist = innsendelsesfrist),
+                        Dokumenter(dokumenttype = "third", innsendelsesfrist = innsendelsesfrist, dokumentreferanse = ""),
+                        Dokumenter(dokumenttype = "fourth", innsendelsesfrist = innsendelsesfrist, dokumentreferanse = "doc-2"),
+                    ),
+            ),
+        )
+
+        val krav = acc.toFoldResult().soknad.dokumentasjonEtterspurt
+        assertEquals(listOf("doc-1", null, "", "doc-2"), krav.map { it.hendelsereferanse })
+    }
+
     @Test
     fun `krav are added from dokumenter list`() {
         val acc = testAccumulator()

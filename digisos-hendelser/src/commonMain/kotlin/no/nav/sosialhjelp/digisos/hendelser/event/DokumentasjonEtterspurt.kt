@@ -51,6 +51,7 @@ internal fun FoldAccumulator.apply(hendelse: FilformatDokumentasjonEtterspurt) {
                 tidspunktForKrav = tidspunkt,
                 forvaltningsbrevRef = forvaltningsbrevRef,
                 kilde = DokumentasjonEtterspurt.Kilde.DOKUMENTASJON_ETTERSPURT,
+                hendelsereferanse = dok.dokumentreferanse,
             )
         }
     dokumentasjonEtterspurt.addAll(nyeKrav)

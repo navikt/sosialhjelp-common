@@ -28,6 +28,7 @@ internal fun FoldAccumulator.applySoknadKrav(
                     tidspunktForKrav = tidspunkt,
                     forvaltningsbrevRef = null,
                     kilde = DokumentasjonEtterspurt.Kilde.SOKNAD_VEDLEGG_KREVES,
+                    hendelsereferanse = it.hendelseReferanse,
                 )
             }
 

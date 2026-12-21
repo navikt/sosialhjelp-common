@@ -17,6 +17,23 @@ class FoldSoknadKravTest {
     private val paakrevdVedlegg = Json.decodeFromString<Vedlegg>("""{"type":"faktura","tilleggsinfo":"strom","status":"VedleggKreves"}""")
 
     @Test
+    fun `soknad krav retain references from each vedlegg`() {
+        val result =
+            fold(null, metadata(sentAt = "2026-09-30T12:00:00Z"), clock) {
+                listOf(
+                    Vedlegg(type = "first", hendelseReferanse = "event-1"),
+                    Vedlegg(type = "second"),
+                    Vedlegg(type = "third", hendelseReferanse = ""),
+                    Vedlegg(type = "fourth", hendelseReferanse = "event-2"),
+                )
+            }
+
+        val krav = result.soknad.dokumentasjonEtterspurt
+        assertEquals(listOf("event-1", null, "", "event-2"), krav.map { it.hendelsereferanse })
+        assertTrue(krav.all { it.kilde == DokumentasjonEtterspurt.Kilde.SOKNAD_VEDLEGG_KREVES })
+    }
+
+    @Test
     fun `empty DokumentasjonEtterspurt after one with documents does not restore soknad krav`() {
         val result =
             fold(

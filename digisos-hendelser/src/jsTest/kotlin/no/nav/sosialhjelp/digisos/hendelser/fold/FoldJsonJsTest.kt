@@ -112,6 +112,30 @@ class FoldJsonJsTest {
     }
 
     @Test
+    fun `exposes document reference as a JS property`() {
+        val json =
+            """
+            {
+              "version": "1.0.0",
+              "avsender": { "systemnavn": "testSystem", "systemversjon": "1.0" },
+              "hendelser": [
+                {
+                  "type": "dokumentasjonEtterspurt",
+                  "hendelsestidspunkt": "2024-01-02T10:00:00.000Z",
+                  "dokumenter": [
+                    { "dokumenttype": "faktura", "innsendelsesfrist": "2024-02-01", "dokumentreferanse": "doc-1" }
+                  ]
+                }
+              ]
+            }
+            """.trimIndent()
+
+        val krav = foldJson(json, metadata, null).soknad.dokumentasjonEtterspurt.single()
+
+        assertEquals("doc-1", krav.asDynamic().hendelsereferanse as String?)
+    }
+
+    @Test
     fun `exposes JS-friendly timestamp accessors instead of Instant`() {
         val result = foldJson(null, metadata, null)
 

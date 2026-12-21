@@ -5,6 +5,7 @@ package no.nav.sosialhjelp.digisos.hendelser.domain
 import kotlinx.datetime.LocalDate
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
+import kotlin.jvm.JvmOverloads
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -174,6 +175,7 @@ class Utbetaling
 @JsExport
 class DokumentasjonEtterspurt
     @JsExport.Ignore
+    @JvmOverloads
     constructor(
         val referanse: String,
         val tittel: String?,
@@ -187,6 +189,8 @@ class DokumentasjonEtterspurt
         /** null for [Kilde.SOKNAD_VEDLEGG_KREVES]. */
         val forvaltningsbrevRef: DokumentRef?,
         val kilde: Kilde,
+        /** Reference used to correlate submitted attachments with this requirement. */
+        val hendelsereferanse: String? = null,
     ) {
         val fristIso: String? get() = frist?.toString()
         val tidspunktForKravEpochMillis: Double get() = tidspunktForKrav.toEpochMilliseconds().toDouble()
