@@ -38,6 +38,7 @@ internal fun FoldAccumulator.apply(hendelse: FilformatVedtakFattet) {
                     dokument = dokumentRef,
                     utfall = utfall,
                     dato = tidspunkt.toLocalDateOslo(),
+                    vedtaksreferanse = hendelse.vedtaksreferanse?.takeIf { it.isNotBlank() },
                 ),
             saksReferanse = saksReferanse,
         ),

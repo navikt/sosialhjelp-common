@@ -128,6 +128,7 @@ class Vedtak
         val dokument: DokumentRef,
         val utfall: UtfallVedtak?,
         @property:JsExport.Ignore val dato: LocalDate,
+        val vedtaksreferanse: String? = null,
     ) {
         /** ISO-8601 date, e.g. "2024-03-01". */
         val datoIso: String get() = dato.toString()

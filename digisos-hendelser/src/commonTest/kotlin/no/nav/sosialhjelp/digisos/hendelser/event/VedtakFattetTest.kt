@@ -15,6 +15,27 @@ import no.nav.sosialhjelp.filformat.digisos.soker.VedtakFattet as FilformatVedta
 
 class VedtakFattetTest {
     @Test
+    fun `missing and blank vedtaksreferanse are exposed as null`() {
+        val acc = testAccumulator()
+        acc.apply(vedtakFattet(vedtaksreferanse = null))
+        acc.apply(vedtakFattet(vedtaksreferanse = ""))
+        acc.apply(vedtakFattet(vedtaksreferanse = "   "))
+
+        val soknad = acc.toFoldResult().soknad
+        val sak = soknad.saker.single()
+        assertEquals(listOf(null, null, null), sak.vedtak.map { it.vedtaksreferanse })
+    }
+
+    @Test
+    fun `vedtaksreferanse is retained for vedtak without sak`() {
+        val acc = testAccumulator()
+        acc.apply(vedtakFattet(saksreferanse = "", vedtaksreferanse = "vedtak-1"))
+
+        val soknad = acc.toFoldResult().soknad
+        assertEquals("vedtak-1", soknad.vedtakUtenSak.single().vedtaksreferanse)
+    }
+
+    @Test
     fun `vedtak is added to aggregate with dokumentlager ref`() {
         val acc = testAccumulator()
         acc.apply(vedtakFattet(REFERANSE_1, Utfall.INNVILGET))

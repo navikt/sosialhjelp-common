@@ -84,6 +84,7 @@ class FoldJsonJsTest {
                   "type": "vedtakFattet",
                   "hendelsestidspunkt": "2024-01-02T10:00:00.000Z",
                   "saksreferanse": "sak1",
+                  "vedtaksreferanse": "vedtak-1",
                   "utfall": "INNVILGET",
                   "vedtaksfil": { "referanse": { "type": "dokumentlager", "id": "1f6bdf69-cafa-4ea5-8b3f-7012ee82893a" } }
                 }
@@ -93,6 +94,8 @@ class FoldJsonJsTest {
 
         val result = foldJson(json, metadata, null)
 
+        val sak = result.soknad.saker.single()
+        assertEquals("vedtak-1", sak.vedtak.single().vedtaksreferanse)
         val vedtak = result.hendelser.filterIsInstance<VedtakFattet>().single()
         val ref = assertIs<DokumentRef.Dokumentlager>(vedtak.vedtakRef)
         assertEquals(Uuid.parse("1f6bdf69-cafa-4ea5-8b3f-7012ee82893a"), ref.id)

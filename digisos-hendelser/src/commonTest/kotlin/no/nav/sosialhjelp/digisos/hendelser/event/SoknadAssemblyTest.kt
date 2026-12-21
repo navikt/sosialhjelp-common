@@ -15,6 +15,21 @@ import kotlin.test.assertTrue
  */
 class SoknadAssemblyTest {
     @Test
+    fun `vedtaksreferanser are accessible on the correct vedtak and sak`() {
+        val acc = testAccumulator()
+        acc.apply(vedtakFattet(saksreferanse = REFERANSE_1, vedtaksreferanse = "vedtak-1"))
+        acc.apply(vedtakFattet(saksreferanse = REFERANSE_1, vedtaksreferanse = "vedtak-2"))
+        acc.apply(vedtakFattet(saksreferanse = REFERANSE_2, vedtaksreferanse = "vedtak-3"))
+
+        val soknad = acc.toFoldResult().soknad
+        val saker = soknad.saker.associateBy { it.referanse }
+        val forsteSak = saker.getValue(REFERANSE_1)
+        val andreSak = saker.getValue(REFERANSE_2)
+        assertEquals(listOf("vedtak-1", "vedtak-2"), forsteSak.vedtak.map { it.vedtaksreferanse })
+        assertEquals("vedtak-3", andreSak.vedtak.single().vedtaksreferanse)
+    }
+
+    @Test
     fun `vedtak, utbetaling og krav nestes under riktig sak`() {
         val acc = testAccumulator()
         acc.apply(saksStatus(REFERANSE_1, tittel = TITTEL_1))

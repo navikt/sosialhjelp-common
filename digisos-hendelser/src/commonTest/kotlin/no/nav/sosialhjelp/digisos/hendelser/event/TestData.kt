@@ -93,12 +93,14 @@ fun vedtakFattet(
     saksreferanse: String = REFERANSE_1,
     utfall: VedtakFattet.Utfall = VedtakFattet.Utfall.INNVILGET,
     tidspunkt: String = tidspunkt_1,
+    vedtaksreferanse: String? = null,
 ): VedtakFattet =
     VedtakFattet(
         hendelsestidspunkt = tidspunkt,
         saksreferanse = saksreferanse,
         vedtaksfil = Vedtaksfil(referanse = DOKUMENTLAGER_1),
         utfall = utfall,
+        vedtaksreferanse = vedtaksreferanse,
     )
 
 fun dokumentasjonEtterspurt(
