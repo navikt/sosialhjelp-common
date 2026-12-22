@@ -2,7 +2,7 @@
 kotlin = "2.5.0"
 ktlint = "1.8.0"
 kotlinx-serialization = "1.13.0"
-kotlinx-datetime = "0.8.0"
+kotlinx-datetime = "0.9.0"
 kotlinx-coroutines = "1.11.0"
 sosialhjelp-filformat-kmp = "1.20261215.71"
 mockk = "1.14.11"
